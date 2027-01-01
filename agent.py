@@ -1,4 +1,5 @@
 """The controller: runs steps, retries, rolls back and asks a human."""
+import memory
 from actions import STEPS, StepError, TemporaryError, rule_chooser
 
 
@@ -23,9 +24,16 @@ def rollback(done, state, world):
             print(f"   rolled back {action.__name__}")
 
 
-def run_agent(order, world, approve=ask_human, chooser=rule_chooser):
+def run_agent(order, world, approve=ask_human, chooser=rule_chooser,
+              memory_file=None):
     state = {"order": order, "banned": [], "lessons": [],
              "chooser": chooser}
+    if memory_file:
+        past = memory.load(memory_file).get(order["city"], {})
+        state["banned"] = list(past)
+        state["lessons"] = list(past.values())
+        if past:
+            print(f"(memory) avoiding {', '.join(past)}")
     done = []
     recoveries = 0
 
@@ -54,6 +62,9 @@ def run_agent(order, world, approve=ask_human, chooser=rule_chooser):
             start = names.index(error.cause)
             rollback(done[start:], state, world)
             state["banned"].append(state["warehouse"])  # don't repeat it
+            if memory_file:
+                memory.remember(memory_file, order["city"],
+                                state["warehouse"], str(error))
             del done[start:]
 
     return "SUCCESS"
