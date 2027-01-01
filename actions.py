@@ -28,9 +28,18 @@ def rule_chooser(order, stock, banned, lessons):
 
 
 def pick_warehouse(state, world):
-    state["warehouse"] = state["chooser"](
-        state["order"], world["stock"], state["banned"], state["lessons"])
-    print(f"   picked {state['warehouse']}")
+    while True:  # ends because the chooser fails when no option is left
+        name = state["chooser"](
+            state["order"], world["stock"], state["banned"], state["lessons"])
+        checker = state["checker"]
+        reason = checker(state["order"], name) if checker else None
+        if reason is None:
+            break
+        print(f"   checker rejected: {reason}")
+        state["banned"].append(name)
+        state["lessons"].append(reason)
+    state["warehouse"] = name
+    print(f"   picked {name}")
 
 
 def reserve_stock(state, world):

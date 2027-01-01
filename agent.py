@@ -25,9 +25,9 @@ def rollback(done, state, world):
 
 
 def run_agent(order, world, approve=ask_human, chooser=rule_chooser,
-              memory_file=None):
+              memory_file=None, checker=None):
     state = {"order": order, "banned": [], "lessons": [],
-             "chooser": chooser}
+             "chooser": chooser, "checker": checker}
     if memory_file:
         past = memory.load(memory_file).get(order["city"], {})
         state["banned"] = list(past)
