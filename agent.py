@@ -1,5 +1,5 @@
 """The controller: runs steps, retries, rolls back and asks a human."""
-from actions import STEPS, StepError, TemporaryError
+from actions import STEPS, StepError, TemporaryError, rule_chooser
 
 
 def ask_human():
@@ -23,8 +23,9 @@ def rollback(done, state, world):
             print(f"   rolled back {action.__name__}")
 
 
-def run_agent(order, world, approve=ask_human):
-    state = {"order": order, "banned": []}
+def run_agent(order, world, approve=ask_human, chooser=rule_chooser):
+    state = {"order": order, "banned": [], "lessons": [],
+             "chooser": chooser}
     done = []
     recoveries = 0
 
@@ -43,6 +44,7 @@ def run_agent(order, world, approve=ask_human):
         except StepError as error:
             print(f"!! FAILURE: {error}")
             recoveries += 1
+            state["lessons"].append(str(error))
             names = [s[0].__name__ for s in done]
             if error.cause not in names or recoveries > 3:
                 rollback(done, state, world)

@@ -19,14 +19,18 @@ def new_world():
     return {"stock": {"Mumbai": 5, "Pune": 3}, "money": 0, "payment_calls": 0}
 
 
-def pick_warehouse(state, world):
+def rule_chooser(order, stock, banned, lessons):
     # Weakness on purpose: it checks stock but forgets the customer's city
-    for name, qty in world["stock"].items():
-        if name not in state["banned"] and qty >= state["order"]["qty"]:
-            state["warehouse"] = name
-            print(f"   picked {name}")
-            return
+    for name, qty in stock.items():
+        if name not in banned and qty >= order["qty"]:
+            return name
     raise StepError("no suitable warehouse left")
+
+
+def pick_warehouse(state, world):
+    state["warehouse"] = state["chooser"](
+        state["order"], world["stock"], state["banned"], state["lessons"])
+    print(f"   picked {state['warehouse']}")
 
 
 def reserve_stock(state, world):
